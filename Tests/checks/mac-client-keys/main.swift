@@ -300,23 +300,22 @@ check(StreamMessageKind(rawValue: 40) == .pickDisplay && StreamMessageKind(rawVa
 
 // MARK: The clipboard (ClipboardSync): which key is a paste, and what a ⌘V sends first
 
-let cmd = KeyModifiers.command.rawValue, shift = KeyModifiers.shift.rawValue
 check(ClipboardSync.isPaste(keyCode: 9, modifiers: cmd), "⌘V is a paste")
 check(ClipboardSync.isPaste(keyCode: 9, modifiers: cmd | shift), "⇧⌘V (Paste and Match Style) is a paste")
 check(!ClipboardSync.isPaste(keyCode: 9, modifiers: 0), "V alone is not")
-check(!ClipboardSync.isPaste(keyCode: 9, modifiers: cmd | KeyModifiers.option.rawValue), "⌥⌘V (a move) is not")
-check(!ClipboardSync.isPaste(keyCode: 9, modifiers: cmd | KeyModifiers.control.rawValue), "⌃⌘V is not")
+check(!ClipboardSync.isPaste(keyCode: 9, modifiers: cmd | opt), "⌥⌘V (a move) is not")
+check(!ClipboardSync.isPaste(keyCode: 9, modifiers: cmd | ctrl), "⌃⌘V is not")
 check(!ClipboardSync.isPaste(keyCode: 8, modifiers: cmd), "⌘C is not")
 check(MacKeys.hidUsages[ClipboardSync.vKey] == 0x19, "virtual key 9 is V's usage, ClipboardPolicy.pasteKey")
-var reads = 0
+var clipReads = 0
 func before(on: Bool = true, host: Int? = 1, count: Int = 7, handled: Int? = nil, text: String? = "hello") -> ClipboardSync.BeforePaste {
-    ClipboardSync.beforePaste(switchOn: on, hostClipboard: host, changeCount: count, handled: handled, text: { reads += 1; return text })
+    ClipboardSync.beforePaste(switchOn: on, hostClipboard: host, changeCount: count, handled: handled, text: { clipReads += 1; return text })
 }
 check(before() == .send(ClipboardPolicy.payload(text: "hello")!, changeCount: 7), "a copy not yet dealt with goes")
 check(before(handled: 7) == .nothing, "the same change again sends nothing")
-reads = 0
+clipReads = 0
 _ = before(handled: 7); _ = before(on: false); _ = before(host: nil); _ = before(host: 0)
-check(reads == 0, "this Mac's clipboard is not read when nothing would be sent (\(reads) reads)")
+check(clipReads == 0, "this Mac's clipboard is not read when nothing would be sent (\(clipReads) reads)")
 check(before(on: false) == .nothing, "the switch off: nothing")
 check(before(host: nil) == .nothing && before(host: 0) == .nothing, "a Mac that does not share its clipboard: nothing")
 check(before(text: nil) == .nothing && before(text: "") == .nothing, "no text: nothing")
