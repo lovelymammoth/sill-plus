@@ -16,6 +16,8 @@
 #   home        pair at the home door (TLS, pairing required) and stream there
 #   homesaved   the saved Mac at its home door again
 #   otherkey    the saved Mac's address answered by another Mac's key: refused by the pin at once
+#   clipboard   the clipboard both ways (kind 32, ClipboardSync) on pasteboards of the test's own, never
+#               this Mac's: a ⌘V's text lands on the host's, a copy on the host's comes to the client's
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -92,6 +94,13 @@ json.dump(macs, open(path, "w"))
 EOF
 client cb --home --saved --seconds 3
 check otherkey bash -c '[ '"$STATUS"' = 1 ] && grep -q "pin refused" <<<"$0" && grep -q "another key" <<<"$0" && ! grep -q "Client hello" '"$T/c.log" "$OUT"
+
+echo "== the clipboard both ways"
+BOARD="me.saffer.sill.test.viewer-$$"
+HOST_ENV="SILL_TEST_PASTEBOARD=$BOARD SILL_TEST_CLIPBOARD_LOG=1" host d
+client cd --home --address "127.0.0.1:$HOME_PORT" --code "$CODE" --seconds 8 --clipboard "$BOARD"
+check clipboard bash -c '[ '"$STATUS"' = 0 ] && grep -q "clipboard: both ways" <<<"$0" && grep -q "shares the clipboard" '"$T/d.log" "$OUT"
+kill "$HOST_PID" 2>/dev/null; wait "$HOST_PID" 2>/dev/null
 
 echo "logs in $T"
 [ "$failed" = 0 ] && echo "All passed." || echo "$failed failed."

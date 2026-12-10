@@ -6,6 +6,7 @@ import module
 K = "Sources/SillMacClient/MacKeys.swift"
 G = "Sources/SillMacClient/StreamGeometry.swift"
 D = "Sources/SillMacClient/DisplayPicker.swift"
+C = "Sources/SillMacClient/ClipboardSync.swift"
 M = [
     ("A and S swapped", K, "0: 0x04, 11: 0x05, 8: 0x06, 2: 0x07, 14: 0x08, 3: 0x09, 5: 0x0A, 4: 0x0B,", "0: 0x16, 11: 0x05, 8: 0x06, 2: 0x07, 14: 0x08, 3: 0x09, 5: 0x0A, 4: 0x0B,"),
     ("left and right arrows swapped", K, "124: 0x4F,  // Right\n        123: 0x50,  // Left", "124: 0x50,  // Right\n        123: 0x4F,  // Left"),
@@ -32,6 +33,11 @@ M = [
     ("one stop steps", D, "if let n = list.desktopDisplays, n >= 2 {", "if let n = list.desktopDisplays, n >= 1 {"),
     ("stepper number unclamped", D, "min(max($0, 1), n)", "$0"),
     ("names not padded", D, "names + Array(repeating: \"\", count: max(0, n - names.count))", "names"),
+    ("⌥⌘V pastes", C, " && !m.contains(.option)", ""),
+    ("⌘V not required", C, "keyCode == vKey && m.contains(.command)", "keyCode == vKey"),
+    ("the same change sent again", C, ", changeCount != handled else", " else"),
+    ("the switch ignored", C, "guard switchOn, ClipboardPolicy", "guard ClipboardPolicy"),
+    ("too long sent anyway", C, "guard let data = ClipboardPolicy.payload(text: text) else { return .tooLong(changeCount: changeCount) }", "let data = Wire.encode(Clipboard(text: text))"),
     ("fallback name repeated", D, " || d.name.hasPrefix(\"display \")", ""),
 ]
 sys.exit(0 if module.mutate("mac-client-keys", M, sys.argv[1]) else 1)

@@ -58,6 +58,20 @@ final class StreamSession: ObservableObject {
     private(set) var hostGestures: Int?
     /// `WindowList.keyRepeat`: 1 or more when the Mac repeats a key held down itself (upstream 0.6.0).
     private(set) var hostKeyRepeat: Int?
+    /// `WindowList.clipboard`: 1 or more while the Mac shares its clipboard with devices (kind 32,
+    /// ClipboardSync). Main thread.
+    private(set) var hostClipboard: Int?
+    /// This connection sent its kind 32 subscription and no stop since. Main thread.
+    private var clipboardSubscribed = false
+    /// What this Mac sent last, for ClipboardPolicy's echo rule. Main thread.
+    private var clipboardSent: ClipboardPolicy.Sent?
+    /// The clipboard this session shares: this Mac's, or the headless check's own. Main thread.
+    var pasteboard: NSPasteboard = .general
+    /// The change count of this Mac's clipboard the Viewer last dealt with (sent to a Mac, written from
+    /// one, or found too long), for the whole launch: a reconnect never sends an old copy again over a
+    /// newer one made on the Mac meanwhile. Main thread.
+    private static var clipboardHandled: Int?
+    private var prefsObserver: NSObjectProtocol?
     /// Why the Mac shows nothing of itself but its lock screen (upstream 0.6.0's LockPolicy, by its list's
     /// `locked` and `offConsole`): `.screenLocked`, its lock screen streams and a password typed here
     /// unlocks it; `.otherUser`, another user or the login window is on its screen, the picture is black
@@ -111,6 +125,13 @@ final class StreamSession: ObservableObject {
         self.identity = identity
         self.store = store
         self.macName = name
+        prefsObserver = NotificationCenter.default.addObserver(forName: ClientPrefs.changed, object: nil, queue: .main) { [weak self] _ in
+            self?.updateClipboardSubscription()
+        }
+    }
+
+    deinit {
+        if let prefsObserver { NotificationCenter.default.removeObserver(prefsObserver) }
     }
 
     // MARK: Connecting
@@ -340,6 +361,8 @@ final class StreamSession: ObservableObject {
                 self.hostVersion = list.hostVersion
                 self.hostGestures = list.gestures
                 self.hostKeyRepeat = list.keyRepeat
+                self.hostClipboard = list.clipboard
+                self.updateClipboardSubscription()
                 self.lockWhy = LockedMac.why(list)
                 if !list.macName.isEmpty { self.macName = list.macName }
                 self.windows = list.windows
@@ -382,6 +405,8 @@ final class StreamSession: ObservableObject {
             DispatchQueue.main.async { self.store?.refresh(self.macID, info: v.info, fingerprint: v.fingerprint) }
         case .goodbye:
             goodbye = Wire.decode(Goodbye.self, from: data) ?? Goodbye(reason: "")
+        case .clipboard:
+            DispatchQueue.main.async { self.clipboardFromMac(data) }
         case .hostSettings:
             guard let state = Wire.decode(HostSettingsState.self, from: data) else { return }
             if let link = state.link, link.isBehind {
@@ -456,6 +481,60 @@ final class StreamSession: ObservableObject {
             sendNow(.gesture, payload)
         }
         return true
+    }
+
+    // MARK: The clipboard (kind 32, ClipboardSync)
+
+    /// Subscribes while the Mac shares its clipboard and Share Clipboard with the Mac is on, stops
+    /// when the switch goes off (ClipboardPolicy.deviceSubscription). Main thread.
+    private func updateClipboardSubscription() {
+        let step = ClipboardPolicy.deviceSubscription(hostClipboard: hostClipboard, switchOn: ClientPrefs.sharesClipboard,
+                                                      subscribed: clipboardSubscribed)
+        clipboardSubscribed = step.subscribed
+        switch step.send {
+        case .subscribe:
+            send(.clipboard, ClipboardPolicy.subscription)
+            onEvent?("clipboard: subscribed")
+        case .stop:
+            send(.clipboard, ClipboardPolicy.stopping)
+            onEvent?("clipboard: stopped")
+        case .none:
+            break
+        }
+    }
+
+    /// A copy on the Mac: this Mac's clipboard, written for this Mac only. Main thread.
+    private func clipboardFromMac(_ payload: Data) {
+        let board = pasteboard
+        guard let text = ClipboardPolicy.deviceWrites(payload, switchOn: ClientPrefs.sharesClipboard, hostClipboard: hostClipboard,
+                                                      lastSent: clipboardSent, changeCount: board.changeCount) else { return }
+        _ = board.prepareForNewContents(with: .currentHostOnly)
+        board.setString(text, forType: .string)
+        Self.clipboardHandled = board.changeCount
+        onEvent?("clipboard: \(text.utf8.count) bytes from the Mac")
+    }
+
+    /// A ⌘V typed into the picture, before the key itself goes (StreamNSView): this Mac's clipboard
+    /// text first, when it changed since the Viewer last dealt with it. Sent on the session's queue
+    /// ahead of the key, so the Mac has it before its ⌘V. Main thread.
+    func clipboardBeforePaste() {
+        let board = pasteboard
+        var read: String?
+        let step = ClipboardSync.beforePaste(switchOn: ClientPrefs.sharesClipboard, hostClipboard: hostClipboard,
+                                             changeCount: board.changeCount, handled: Self.clipboardHandled,
+                                             text: { read = board.string(forType: .string); return read })
+        switch step {
+        case .send(let data, let count):
+            Self.clipboardHandled = count
+            if let read { clipboardSent = ClipboardPolicy.Sent(text: read, changeCount: count) }
+            send(.clipboard, data)
+            onEvent?("clipboard: \(read?.utf8.count ?? 0) bytes to the Mac before ⌘V")
+        case .tooLong(let count):
+            Self.clipboardHandled = count
+            onEvent?("clipboard: this Mac's text is longer than \(ClipboardPolicy.Copy.cap); the Mac pastes its own")
+        case .nothing:
+            break
+        }
     }
 
     func select(_ source: StreamSource) {

@@ -6,7 +6,7 @@
 # KeyStrokes leaves held after them; StreamGeometry, where a point of the stream view lands on the Mac.
 # Compiled with the files in module.txt as one module (../module.py drops their `import StreamProtocol`).
 #   Tests/checks/mac-client-keys/run.sh             compile and run the check
-#   Tests/checks/mac-client-keys/run.sh --mutants   one-line mutants of MacKeys.swift and StreamGeometry.swift; each must fail it
+#   Tests/checks/mac-client-keys/run.sh --mutants   one-line mutants of MacKeys.swift, StreamGeometry.swift, DisplayPicker.swift and ClipboardSync.swift; each must fail it
 here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/../common.sh"
 if [ "${1:-}" = "--mutants" ]; then run_mutants python3 "$here/mutants.py" "$root"; exit; fi

@@ -115,6 +115,17 @@ freely and goes full screen (⌃⌥⌘F).
   Control and Spaces show. If this Mac reacts as well (its Dock takes the gesture before the client
   can), turn those gestures off in System Settings › Trackpad › More Gestures while you use the
   Viewer.
+- **Clipboard** *(sill-plus)*: with Session › Share Clipboard with the Mac on (the default) and the
+  Mac mini's Settings › General › Share clipboard with devices on, text copied on the Mac mini (⌘C
+  in the picture, or at the Mac mini itself) is on this Mac's clipboard at once, ready for ⌘V in any
+  app here. The other way, text copied here goes to the Mac mini when you press ⌘V in the picture:
+  the client sends this Mac's clipboard first, then the ⌘V, on the one connection, so the Mac mini
+  pastes what you copied here. Nothing copied here leaves this Mac until you paste it there, and the
+  client reads this Mac's clipboard only at that ⌘V. Text only, up to 256 KB (upstream's kind 32; the
+  iPhone and iPad app's Share Clipboard is the same feature). For the Mac mini's copies to come over,
+  macOS on the Mac mini must let Sill read its clipboard: System Settings › Privacy & Security ›
+  Paste from Other Apps › Sill: Allow (Sill's Settings › General shows the way while it doesn't).
+  While the Mac mini is locked the clipboard pauses both ways.
 - **fn-Esc** *(sill-plus)*: gives this Mac its own keyboard, trackpad and shortcuts back while the
   window stays open; the bar says "Control is on this Mac: click the picture or press fn-Esc". A
   click on the picture, or fn-Esc again, hands control back to the Mac mini.
@@ -213,8 +224,8 @@ server, no account.
 Pure checks, as CI runs them (`Tests/checks/run-all.sh` picks the new folder up by itself):
 
 ```
-Tests/checks/mac-client-keys/run.sh             # MacKeys against the host's KeyStrokes table, key routing, geometry
-Tests/checks/mac-client-keys/run.sh --mutants   # each one-line mutant of MacKeys.swift and StreamGeometry.swift must fail it
+Tests/checks/mac-client-keys/run.sh             # MacKeys against the host's KeyStrokes table, key routing, geometry, the clipboard's ⌘V
+Tests/checks/mac-client-keys/run.sh --mutants   # each one-line mutant of MacKeys, StreamGeometry, DisplayPicker and ClipboardSync must fail it
 ```
 
 End to end, headless, on one Mac (no window, no device, no hardware encoder):
@@ -229,8 +240,9 @@ Macs in a throwaway folder (`SILL_CLIENT_IDENTITY_DIR`, never the keychain): pai
 the remote door with loopback counting as a VPN (the Tailscale path) and a pinned session that
 decodes the test pattern with VideoToolbox and sends input (a synthetic host counts it as `in.dry`
 and posts nothing); the saved Mac again with no pairing; a wrong code refused with the tries left and
-nothing saved; pairing and streaming at the TLS home door; the saved Mac there again; and another
-key at the saved Mac's address refused by the pin.
+nothing saved; pairing and streaming at the TLS home door; the saved Mac there again; another
+key at the saved Mac's address refused by the pin; and the clipboard both ways, on the host's
+`SILL_TEST_PASTEBOARD` and a pasteboard of the client's own (`--clipboard NAME`), never this Mac's.
 
 `SillMacClient --headless` by hand:
 
@@ -253,6 +265,8 @@ Built:
 - Mouse, right click, drag, phased trackpad scrolling, keys and text, the Mac's cursor shape.
 - Statistics to the Mac (its log and menu show this Mac like any device).
 - The host settings panel (kinds 16 and 17): the Quality menu.
+- *(sill-plus)* The clipboard both ways (kind 32): the Mac's copies to this Mac's clipboard, this
+  Mac's to the Mac at a ⌘V in the picture (`ClipboardSync`).
 - *(sill-plus)* System shortcuts and trackpad gestures (kind 28) to the Mac; fn-Esc; monitor
   picking (kind 40, `pickDisplay`, on upstream's Desktop stops since 0.6.2-plus.1; kind 47's
   stepping against upstream's Sill 0.6.2); on the host, hidden screens and lock on disconnect.
@@ -274,8 +288,6 @@ Not yet:
   so a Mac switched to another user sends it the locked list, as Sill 0.6.0 did).
 - Upstream 0.6.0's sound (kind 43: the Viewer's hello lists no codec, so the Mac sends it none) and
   the keyframe request after an interrupted picture (kind 44).
-- The clipboard (kind 32): Sill shares it with the iPhone and iPad app, but the Viewer does not
-  subscribe to it yet.
 - Two-finger pinch-to-zoom, rotate and smart zoom inside apps.
 - Moving a live session between paths (home ⇄ Tailscale) without a reconnect; the automatic
   reconnect after a loss (the window offers Reconnect).
