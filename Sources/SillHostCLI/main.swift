@@ -41,8 +41,6 @@ config.directWireless = CommandLine.arguments.contains("--direct-wireless")
 // sent the text copied on this Mac while it is connected, and its own text becomes this Mac's.
 // A --synthetic host shares a pasteboard of its own, never this Mac's clipboard.
 config.shareClipboard = !CommandLine.arguments.contains("--no-clipboard")
-config.hideScreens = CommandLine.arguments.contains("--hide-screens")
-config.lockOnLeave = CommandLine.arguments.contains("--lock-on-leave")   // with --hide-screens: lock when the last device has gone   // HostCurtain; the keyboard and mouse only with --virtual-display (the AppKit loop)
 
 // `SillHost --no-clipboard-images`: the clipboard's text alone for this run, as Sill.app's Include images
 // off (docs/clipboard-plan.md, "Generation 2"): the lists say `clipboard` 1, so devices offer no images,

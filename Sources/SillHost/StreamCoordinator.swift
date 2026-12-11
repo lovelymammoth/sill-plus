@@ -524,8 +524,6 @@ package final class StreamCoordinator {
     /// subscribed, while Share clipboard with devices (`HostConfig.shareClipboard`) is on. Looks at
     /// nothing while nobody subscribes.
     let clipboard: HostClipboard
-    /// Hide this Mac's screens while a device is connected (HostCurtain, `HostConfig.hideScreens`).
-    let curtain: HostCurtain
     /// Files from devices (kinds 34 and 49, FileHub; docs/files-plan.md): every transfer on its own queue,
     /// `sill.files`. The main actor pushes what it knows (`pushFilesContext`) and stops a device's transfer
     /// when it leaves or is cut off, and every transfer when the Mac locks.
@@ -678,9 +676,6 @@ package final class StreamCoordinator {
                         send: { t, c in fileServer.sendFileMessage(t, to: c) },
                         sendPart: { data, c in fileServer.sendFilePart(data, to: c) },
                         lastInput: { c in fileServer.lastInput(from: ObjectIdentifier(c)) })
-        // A test host never darkens this Mac's screens nor takes its keyboard.
-        curtain = HostCurtain(enabled: config.hideScreens && !synthetic, canBlockInput: appKitLoop)
-        curtain.lockOnLeave = config.lockOnLeave && !synthetic
         let hook = Self.testMenuHook(synthetic: synthetic)
         testMenuPID = hook.pid
         testMenuLine = hook.line
@@ -924,7 +919,6 @@ package final class StreamCoordinator {
                 // SessionLock looks once a second while someone watches, and at once as the first comes.
                 SessionLock.shared.devices(count)
                 self.catalog.clientCount = count          // the catalog idles itself at 0
-                self.curtain.update(devices: count)
                 // Nobody is watching: stop capturing and encoding. The next client picks afresh.
                 // The fallback display stays between devices while no real screen works, and goes once one has
                 // worked two seconds (HeadlessDesktopPolicy.Watch), devices or not; when the last leaves, after
@@ -1294,8 +1288,6 @@ package final class StreamCoordinator {
         // Share clipboard with devices, at once rather than between pipelines: off must stop what goes
         // out now, not after a restart. The lists say `clipboard` again (or no longer).
         if clipboard.setEnabled(new.shareClipboard) { broadcastList() }
-        curtain.lockOnLeave = new.lockOnLeave && !synthetic
-        curtain.setEnabled(new.hideScreens && !synthetic, devices: catalog.clientCount)
         // Include images, the same way: the lists say 2 or 1 (ClipboardPolicy.hostGeneration).
         if clipboard.setImages(new.shareClipboardImages) { broadcastList() }
         // Show this account while another user is on the screen (docs/off-console-plan.md), at once too: the
@@ -4462,7 +4454,6 @@ package final class StreamCoordinator {
     /// window back and dies of the signal with no goodbye (`releaseKeysForExit`): its devices notice
     /// by liveness.
     package func shutdownForExit() {
-        curtain.releaseForQuit()
         privacy.quit()       // nothing locks this Mac from here on (a wait under way says so)
         darken.quit()        // and its screen is lit at once
         files.quit()                 // every transfer stopped, its partial files deleted

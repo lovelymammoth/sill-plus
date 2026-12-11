@@ -56,14 +56,6 @@ package struct HostConfig: Equatable, Sendable {
     /// HostSettingsChange, DeviceSettings.accepted, `applying` and `restartNeeded`, so no device turns
     /// it on. Applied at once (`StreamCoordinator.setTarget`), not between pipelines.
     package var shareClipboard: Bool
-    /// Hide this Mac's screens while a device is connected (HostCurtain): the monitors go dark and
-    /// this Mac's own keyboard and mouse are ignored until the last device leaves. The Mac's alone,
-    /// like Share clipboard; applied at once. Off in the CLI unless `--hide-screens`.
-    package var hideScreens: Bool = false
-    /// With hideScreens: lock this Mac when the last device has been gone `HostCurtain.lockGrace`
-    /// seconds, before its screens come back, so a dropped session never leaves the Mac unlocked
-    /// for whoever is in the room. Off in the CLI unless `--lock-on-leave`.
-    package var lockOnLeave: Bool = false
     /// Send Audio: every connected device that plays the Mac's sound (its hello lists a codec) gets the
     /// sound of what streams, the streamed window's app or every app for the Desktop (AudioPipeline,
     /// kind 43). Off in `standard` (the CLI's `--audio` opts in), on in Sill.app since 2026-10-27 (`app`):
@@ -426,8 +418,6 @@ package struct HostConfig: Equatable, Sendable {
         if internetAccess != new.internetAccess { parts.append("internet access \(onOff(internetAccess)) → \(onOff(new.internetAccess))") }
         if requirePairing != new.requirePairing { parts.append("require pairing \(onOff(requirePairing)) → \(onOff(new.requirePairing))") }
         if shareClipboard != new.shareClipboard { parts.append("share clipboard \(onOff(shareClipboard)) → \(onOff(new.shareClipboard))") }
-        if hideScreens != new.hideScreens { parts.append("hide screens \(onOff(hideScreens)) → \(onOff(new.hideScreens))") }
-        if lockOnLeave != new.lockOnLeave { parts.append("lock on leave \(onOff(lockOnLeave)) → \(onOff(new.lockOnLeave))") }
         if shareClipboardImages != new.shareClipboardImages {
             parts.append("clipboard images \(onOff(shareClipboardImages)) → \(onOff(new.shareClipboardImages))")
         }

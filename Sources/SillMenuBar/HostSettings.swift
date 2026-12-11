@@ -50,8 +50,6 @@ final class HostSettings {
         static let logShowsStats = "logShowsStats"
         static let updateCheck = "updateCheck"
         static let shareClipboard = "shareClipboard"
-        static let hideScreens = "hideScreens"
-        static let lockOnLeave = "lockOnLeave"
         static let shareClipboardImages = "shareClipboardImages"
         static let sendAudio = "sendAudio"
         /// Set at the first launch of a build that asks `HostConfig.sendAudioToSave` (issue #419).
@@ -192,6 +190,7 @@ final class HostSettings {
             print("Send Audio: off, as before the update; turn it on in the menu to hear the Mac on your devices.")
         }
         defaults.set(true, forKey: Key.sendAudioSettled)
+        Self.carryOverForkPrivacy(defaults)
         defaults.register(defaults: [
             Key.maxFPS: base.maxFPS,
             Key.captureScale: Double(base.captureScale),
@@ -212,10 +211,6 @@ final class HostSettings {
             Key.updateCheck: true,
             // On, like the CLI: each device has its own switch.
             Key.shareClipboard: base.shareClipboard,
-            // On in this fork's Sill.app (sill-plus; the Mac client's "locked" host): the screens go
-            // dark and this Mac's own keyboard and mouse are ignored while a device is connected.
-            Key.hideScreens: true,
-            Key.lockOnLeave: true,
             // On, like the CLI: the Mac owner's veto on images; each device's Include Images is off until
             // turned on, the one opt-in.
             Key.shareClipboardImages: base.shareClipboardImages,
@@ -225,7 +220,9 @@ final class HostSettings {
             // Off, like the CLI: a Mac off console shows nothing of this session unless its user says so here.
             Key.offConsoleView: base.offConsoleView,
             // Off, like the CLI: a Mac locks by itself after a device leaves only once its user says so here.
-            Key.lockAfterSession: base.lockAfterSession,
+            // sill-plus: on (the fork's Lock this Mac when the last device disconnects was on by default since
+            // 0.5.1-plus.2); a saved key wins, and the fork's own saved switch was carried over above.
+            Key.lockAfterSession: true,
             // Under it (shown while it is on): its display off with the lock, and every session counting (the plan's
             // open decisions 6 and 5), as the CLI.
             Key.lockSleepsDisplay: base.lockSleepsDisplay,
@@ -237,8 +234,10 @@ final class HostSettings {
             // Off, like the CLI: a Mac's screen goes dark while a device uses it only once its user says so here. Under
             // it (shown while it is on): only while a device is away from home, and a key or click locking the Mac (the
             // plan's open decisions 2 and 3).
-            Key.darkenScreen: base.darkenScreen != .off,
-            Key.darkenOnlyAway: true,
+            // sill-plus: on, for every device (the fork's hidden screens were on by default and covered any device);
+            // a saved key wins, and the fork's own saved switch was carried over above.
+            Key.darkenScreen: true,
+            Key.darkenOnlyAway: false,
             Key.darkenKeysLock: base.darkenKeysLock,
             // On, like the CLI (Noah on #61: a Mac with no screen gets a display of its own); a saved key wins, so a
             // Mac whose user turned it off in Settings › Virtual Display (#380's stops, a #333 monitor) keeps it off.
@@ -322,11 +321,32 @@ final class HostSettings {
         askedScreenRecording = defaults.bool(forKey: Key.askedScreenRecording)
         askedAccessibility = defaults.bool(forKey: Key.askedAccessibility)
         logShowsStats = defaults.bool(forKey: Key.logShowsStats)
-        config.hideScreens = defaults.bool(forKey: Key.hideScreens)   // every property set first; didSet does not run in init
-        config.lockOnLeave = defaults.bool(forKey: Key.lockOnLeave)
         // Saved by a later Sill for Mac in a form this one cannot read: none known, as on a Mac that has seen no device.
         knownDevices = defaults.data(forKey: Key.virtualDesktopDevices)
             .flatMap { try? JSONDecoder().decode([VirtualDesktopBudget.Device].self, from: $0) } ?? []
+    }
+
+    /// sill-plus 0.7.1-plus.1: the fork's own hidden screens and lock on disconnect (HostCurtain, keys `hideScreens` and
+    /// `lockOnLeave`) gave way to upstream 0.7's Darken this Mac's screen and Lock this Mac when the last device leaves.
+    /// A switch its user saved is carried over once, before `register`, and the old keys removed: hidden screens on is
+    /// Darken for any device (a key or click on the dark Mac locks it, upstream's default, where the fork's ignored
+    /// it); lock on disconnect on (it only counted with hidden screens) is the lock after the last device leaves. A
+    /// switch upstream's keys already hold (set in Settings since) wins.
+    static func carryOverForkPrivacy(_ defaults: UserDefaults) {
+        let hide = defaults.object(forKey: "hideScreens") as? Bool
+        let lock = defaults.object(forKey: "lockOnLeave") as? Bool
+        guard hide != nil || lock != nil else { return }
+        if let hide, defaults.object(forKey: Key.darkenScreen) == nil {
+            defaults.set(hide, forKey: Key.darkenScreen)
+            if hide { defaults.set(false, forKey: Key.darkenOnlyAway) }
+        }
+        if defaults.object(forKey: Key.lockAfterSession) == nil, hide != nil || lock != nil {
+            // The fork's lock needed hidden screens; both were on unless saved off.
+            defaults.set((hide ?? true) && (lock ?? true), forKey: Key.lockAfterSession)
+        }
+        defaults.removeObject(forKey: "hideScreens")
+        defaults.removeObject(forKey: "lockOnLeave")
+        print("Privacy: this fork's hidden screens and lock on disconnect are now Settings › Devices' Darken this Mac’s screen and Lock this Mac when the last device leaves.")
     }
 
     /// Writes only the keys that changed, so a launch-argument override of another key is not
@@ -344,8 +364,6 @@ final class HostSettings {
         if config.remotePort != old.remotePort { defaults.set(config.remotePort, forKey: Key.remotePort) }
         if config.internetAccess != old.internetAccess { defaults.set(config.internetAccess, forKey: Key.internetAccess) }
         if config.shareClipboard != old.shareClipboard { defaults.set(config.shareClipboard, forKey: Key.shareClipboard) }
-        if config.hideScreens != old.hideScreens { defaults.set(config.hideScreens, forKey: Key.hideScreens) }
-        if config.lockOnLeave != old.lockOnLeave { defaults.set(config.lockOnLeave, forKey: Key.lockOnLeave) }
         if config.shareClipboardImages != old.shareClipboardImages { defaults.set(config.shareClipboardImages, forKey: Key.shareClipboardImages) }
         if config.sendAudio != old.sendAudio { defaults.set(config.sendAudio, forKey: Key.sendAudio) }
         if config.offConsoleView != old.offConsoleView { defaults.set(config.offConsoleView, forKey: Key.offConsoleView) }

@@ -158,10 +158,6 @@ final class InputInjector {
             Stats.shared.bump("in.dry")
             return false
         }
-        // Marked as a device's (HostCurtain lets through only marked events while it hides this Mac's
-        // screens): posted at the HID tap, an event no longer names this process when the session
-        // tap sees it, so the process ID cannot tell it apart from this Mac's own keyboard.
-        event.setIntegerValueField(.eventSourceUserData, value: sillDeviceEventMark)
         event.post(tap: .cghidEventTap)
         return true
     }
@@ -1001,11 +997,6 @@ final class InputInjector {
     }
 }
 
-/// The `eventSourceUserData` on every event Sill posts for a device; read by HostCurtain's tap, off the main actor.
-/// Since upstream 0.7 it is DarkenPolicy.eventTag, the tag upstream's event source already carries: the fork's own
-/// "SILLDEV" mark overwrote it, so with Darken this Mac's screen on a device's input would have counted as a person's
-/// at the Mac (rule 7) and locked it.
-let sillDeviceEventMark: Int64 = DarkenPolicy.eventTag
 /// When Sill last posted an event, and a key down, on the system's uptime (run 9 of PR #400): InputInjector notes each
 /// before it posts (a dry run too: what it would have posted), so the darkening never takes a device's input for a
 /// person's at the Mac where no observer can see whose it is: a key the window server counted under secure input

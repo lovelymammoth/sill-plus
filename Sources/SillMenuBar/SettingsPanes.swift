@@ -158,14 +158,6 @@ private struct GeneralPane: View {
             } footer: {
                 Footnote("Lets your iPhone and iPad connect when they’re near this Mac, even without a shared Wi\u{2011}Fi network, the way AirDrop does. While it’s on, this Mac’s Wi\u{2011}Fi keeps stepping away from your network, so streaming over Wi\u{2011}Fi can stutter. Anyone nearby with Sill can find this Mac; only devices you paired can connect, unless Require pairing is off.")
             }
-            // Hidden screens and lock on disconnect (sill-plus, HostCurtain): at once, no restart.
-            Section {
-                Toggle("Hide this Mac’s screens while a device is connected", isOn: $settings.config.hideScreens)
-                Toggle("Lock this Mac when the last device disconnects", isOn: $settings.config.lockOnLeave)
-                    .disabled(!settings.config.hideScreens)
-            } footer: {
-                Footnote("While an iPhone, iPad or Mac is connected, this Mac’s monitors go dark and its own keyboard and mouse do nothing, so nobody here sees or changes what you do. The device still sees everything. When the last device disconnects, this Mac locks after \(Int(HostCurtain.lockGrace)) seconds, before its screens come back; a device that reconnects sooner finds it as it left it. With locking off, the screens come back unlocked.")
-            }
             // The clipboard both ways (HostClipboard): at once, no restart. Each device has its own
             // switch too. macOS's answer is read with the permissions (once a second while this pane
             // shows, and when Sill becomes active), never in a preview.
