@@ -293,6 +293,25 @@ check(DisplayPicker.stepperHelp(count: 3, shown: 2, names: ["A", "DELL", ""], st
       "the stepper's help while it streams")
 check(DisplayPicker.stepperHelp(count: 3, shown: 3, names: ["A", "DELL", ""], streaming: false).hasPrefix("Desktop 3 of 3. Stream"),
       "the stepper's help for an unnamed stop, not streaming")
+// The Virtual Desktop (upstream 0.7's `desktopVirtual`): the last stop, ID 0 and no size until made.
+let withVirtual = #","displays":[{"id":1,"name":"Built-in","width":1512,"height":982,"main":true},{"id":0,"name":"Virtual Desktop","width":0,"height":0}],"desktopDisplays":2,"desktopDisplay":1,"desktopVirtual":2"#
+check(DisplayPicker.read(listJSON(withVirtual)) == .buttons(listJSON(withVirtual).displays!, shown: 1), "the Virtual Desktop's stop gets a button")
+check(DisplayPicker.virtualStop(listJSON(withVirtual)) == 2, "its stop number")
+check(DisplayPicker.virtualStop(listJSON(#","desktopDisplays":2,"desktopVirtual":3"#)) == nil, "a number past the count: none")
+check(DisplayPicker.virtualStop(listJSON(#","desktopVirtual":1"#)) == nil, "without desktopDisplays: none")
+check(DisplayPicker.virtualStop(listJSON(#","desktopDisplays":2"#)) == nil, "an older host: none")
+let unmade = DisplayInfo(id: 0, name: "Virtual Desktop", width: 0, height: 0)
+check(DisplayPicker.title(unmade, index: 1, virtual: 2) == "Virtual Desktop", "its title")
+check(DisplayPicker.title(lg, index: 1, virtual: 3) == "Display 2 · LG HDR 4K", "another stop keeps its title")
+check(DisplayPicker.symbol(index: 1, virtual: 2, on: false) == "rectangle.dashed", "a dashed screen")
+check(DisplayPicker.symbol(index: 0, virtual: 2, on: true) == "display" && DisplayPicker.symbol(index: 0, virtual: 2, on: false) == "display.2",
+      "the screens' symbols")
+check(DisplayPicker.help(unmade, index: 1, virtual: 2) == "Stream Sill's Virtual Desktop (made when picked)", "no 0×0 size before it is made")
+check(DisplayPicker.help(DisplayInfo(id: 9, name: "Virtual Desktop", width: 1280, height: 800), index: 1, virtual: 2)
+      == "Stream Sill's Virtual Desktop (1280×800)", "its size once made")
+check(DisplayPicker.help(lg, index: 0, virtual: 2) == "Stream LG HDR 4K (2560×1440)", "a monitor's help")
+check(DisplayPicker.stepperTitle(shown: 3, virtual: 3) == "Virtual" && DisplayPicker.stepperTitle(shown: 2, virtual: 3) == "Desktop 2",
+      "upstream 0.7's stepper on the Virtual Desktop")
 // The wire: the field upstream took is an Int stop number, and kind 40's payload is as before.
 check(String(data: Wire.encode(PickDisplay(display: 5)), encoding: .utf8) == #"{"display":5}"#, "kind 40's payload")
 check(StreamMessageKind(rawValue: 40) == .pickDisplay && StreamMessageKind(rawValue: 47) == .nextDisplay, "kinds 40 and 47")

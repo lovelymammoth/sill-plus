@@ -38,6 +38,11 @@ M = [
     ("the same change sent again", C, ", changeCount != handled else", " else"),
     ("the switch ignored", C, "guard switchOn, ClipboardPolicy", "guard ClipboardPolicy"),
     ("too long sent anyway", C, "guard let data = ClipboardPolicy.payload(text: text) else { return .tooLong(changeCount: changeCount) }", "let data = Wire.encode(Clipboard(text: text))"),
+    ("Virtual Desktop past the count", D, "v >= 1, v <= n else", "v >= 1 else"),
+    ("Virtual Desktop titled as a display", D, "        if virtual == index + 1 { return DesktopDisplays.virtualDesktopName }\n", ""),
+    ("Virtual Desktop off by one", D, "if virtual == index + 1 { return DesktopDisplays.virtualSymbol }", "if virtual == index { return DesktopDisplays.virtualSymbol }"),
+    ("unmade Virtual Desktop shows 0×0", D, "return d.width > 0 ?", "return d.width >= 0 ?"),
+    ("stepper never says Virtual", D, "shown == virtual ? DesktopDisplays.virtualLabel :", "false ? DesktopDisplays.virtualLabel :"),
     ("fallback name repeated", D, " || d.name.hasPrefix(\"display \")", ""),
 ]
 sys.exit(0 if module.mutate("mac-client-keys", M, sys.argv[1]) else 1)

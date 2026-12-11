@@ -45,16 +45,16 @@ with Use nightly builds on: otherwise the release above is the one to use.
 
 This repository, **lovelymammoth/sill-plus**, is a fork of
 [Saffsanity/sill](https://github.com/Saffsanity/sill). Everything above and
-below describes Sill as upstream ships it. The fork is on upstream 0.6.2 (its
-sound, the locked Mac's rule, key repeat, stepping the Desktop through
-displays and the rest come with it). On top of
+below describes Sill as upstream ships it. The fork is on upstream 0.7.1 (its
+sound, the locked Mac's rule, key repeat, the Virtual Desktop, darkening and
+locking the Mac, files and the rest come with it). On top of
 it, the fork adds a second app and a few host features.
 
 ### Downloads
 
 Builds from this fork are on its
 [Releases page](https://github.com/lovelymammoth/sill-plus/releases), tagged
-`v<upstream version>-plus.<n>` (for example `v0.6.2-plus.1`: upstream 0.6.2,
+`v<upstream version>-plus.<n>` (for example `v0.7.1-plus.1`: upstream 0.7.1,
 the fork's first build on it). Each release has:
 
 - **Sill** (`Sill-<version>.dmg` or `.zip`): the host, for the Mac you want to
@@ -71,7 +71,7 @@ Sill (then quit and reopen it), Accessibility for Sill Viewer. Sill's own
 update check reads upstream's releases only, so it never offers this fork's.
 The fork's Sill has no Update Now and no Automatically update Sill: those
 install upstream's signed releases, which would replace the fork's Sill (and
-its hidden screens) with upstream's. Update by hand from this fork's releases.
+its monitor picking for Sill Viewer) with upstream's. Update by hand from this fork's releases.
 
 ### Sill Viewer: another Mac as the device
 
@@ -82,8 +82,10 @@ the same encrypted connection, at home or away through Tailscale.
 
 - **Pick a monitor.** When the host has more than one display, the bar shows a
   button for each ("Display 1 · LG HDR 4K"); the Desktop streams the one you
-  pick. Against upstream's Sill for Mac 0.6.2 (which has no such list) the
-  Desktop button steps to the next display instead, as on the iPhone and iPad.
+  pick. With the host's Virtual Desktop on (Settings › Displays), its button
+  ("Virtual Desktop") is last and makes it when picked. Against upstream's
+  Sill for Mac (which has no such list) the Desktop button steps to the next
+  display instead, as on the iPhone and iPad.
 - **System shortcuts go to the host.** While the picture has the keyboard,
   ⌘Tab, Spotlight, Mission Control, Spaces, screenshots and the rest act on
   the host, not on the Mac you sit at (Session › Send System Shortcuts to the
@@ -103,27 +105,30 @@ the same encrypted connection, at home or away through Tailscale.
 [docs/mac-client.md](docs/mac-client.md) has the setup step by step, how it
 works and what it does not do yet.
 
-### Sill (host): hidden screens and lock on disconnect
+### Sill (host): dark screens and the lock when you leave
 
-Two settings in Sill › Settings › General, both on by default:
+Up to 0.6.2-plus.1 the fork had its own "Hide this Mac's screens" and "Lock
+this Mac when the last device disconnects". Upstream 0.7 ships the same two
+ideas, built further, and the fork now uses upstream's: in Sill › Settings ›
+Devices, **Darken this Mac's screen** and **Lock this Mac when the last
+device leaves**. This fork's Sill turns both on by default (upstream leaves
+them off), for every device, and keeps what you had saved under the old
+switches. Differences from the fork's old behaviour:
 
-- **Hide this Mac's screens while a device is connected.** The host's
-  monitors go dark and its own keyboard and mouse do nothing while any device
-  (iPhone, iPad or Mac) is connected, so nobody in the room sees or changes
-  what you do. The device still sees everything: the screens are darkened
-  after the picture is captured.
-- **Lock this Mac when the last device disconnects.** When the last device
-  leaves, the screens stay dark and the host ignores its own input for 10
-  seconds; reconnect within that time and it is exactly as you left it. Then
-  the host locks, and only once it is locked do the screens come back. Quitting
-  Sill while the screens are hidden locks it at once.
+- A key or click on the host while it is dark **locks it** (upstream's "A key
+  or click on this Mac locks it", on by default) instead of being ignored.
+  Turn that off and keys reach the host's apps unseen.
+- The lock waits **30 seconds** after the last device leaves (or 5, Wait
+  before locking), not 10.
+- The black is windows over the screens, not the displays' gamma, and lifts
+  when the lock screen shows.
 
-A host locked this way may not be unlockable through Sill: right after the
-lock, macOS gives Sill no picture of the lock screen. Once the lock screen has
-been woken (a key or a mouse move at the host), a connected device sees it and
-can type the password. Away from home, keep macOS Screen Sharing turned on at
-the host (System Settings › General › Sharing) as a way back in over
-Tailscale.
+A host locked this way may not be unlockable through Sill right away: just
+after the lock, macOS gives Sill no picture of the lock screen. Once the lock
+screen has been woken (a key or a mouse move at the host), a connected device
+sees it and can type the password. Away from home, keep macOS Screen Sharing
+turned on at the host (System Settings › General › Sharing) as a way back in
+over Tailscale.
 
 ### Known issue
 

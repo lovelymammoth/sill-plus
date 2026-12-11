@@ -28,9 +28,9 @@ right-click › Open the first time). What it does and does not do yet is under 
    internet" stays off: Tailscale counts as your own VPN.
 4. Keep the Mac mini awake and logged in (Energy settings: prevent automatic sleeping when the
    display is off). Sill holds off idle sleep only while a device is connected.
-5. *(sill-plus)* Settings › General has **Hide this Mac's screens while a device is connected** and
-   **Lock this Mac when the last device disconnects**, both on by default (see
-   [The host while you are connected](#the-host-while-you-are-connected-sill-plus)).
+5. *(sill-plus)* Settings › Devices has upstream's **Darken this Mac's screen** and **Lock this Mac
+   when the last device leaves**, both on by default in this fork (see
+   [The host while you are connected](#the-host-while-you-are-connected)).
 6. *(sill-plus)* For a way back in if the Mac mini is locked while you are away, turn on macOS
    Screen Sharing (System Settings › General › Sharing); it works over Tailscale.
 
@@ -137,23 +137,19 @@ freely and goes full screen (⌃⌥⌘F).
 - **Disconnect** (⌃⌥⌘D, or the button) ends the session; the Mac mini stops capturing once no device
   is connected.
 
-## The host while you are connected *(sill-plus)*
+## The host while you are connected
 
-Two settings in Sill › Settings › General on the Mac mini, both on by default (the CLI:
-`--hide-screens`, `--lock-on-leave`):
+Since 0.7.1-plus.1 this is upstream 0.7's privacy mode (its docs/privacy-mode-plan.md), in Sill ›
+Settings › Devices on the Mac mini. The fork's Sill turns both switches on by default, for every
+device; the fork's own hidden screens and lock on disconnect (HostCurtain, up to 0.6.2-plus.1) are
+gone, and a choice saved under them is carried over once at the first launch.
 
-- **Hide this Mac's screens while a device is connected**: while any device is connected, every
-  monitor of the Mac mini goes dark and its own keyboard and mouse do nothing. The picture you see
-  is unaffected: the screens are darkened at the displays' output (their gamma tables), after
-  ScreenCaptureKit has read the frame, and no window covers anything. Input from the connected
-  device is marked by Sill and passes; everything else is dropped. Without Accessibility only the
-  screens go dark.
-- **Lock this Mac when the last device disconnects**: when the last device leaves, the screens stay
-  dark and the Mac mini ignores its own input for 10 seconds; a device that reconnects within that
-  time finds it exactly as it left it. Then the Mac mini locks, and only once macOS reports it
-  locked do the screens come back, showing the lock screen. Quitting Sill while the screens are
-  hidden locks at once. Turning hiding off from a connected device shows the screens unlocked: that
-  is your choice.
+- **Darken this Mac's screen**: while a device is connected, black windows cover the Mac mini's
+  screens (the picture you see is unaffected). A key or click at the Mac mini locks it ("A key or
+  click on this Mac locks it", on); off, keys reach its apps unseen. The screens come back 30 s (or
+  5) after the last device leaves, or once the lock screen shows.
+- **Lock this Mac when the last device leaves**: 30 s after the last device leaves (Wait before
+  locking: 5 or 30), unless one comes back, the Mac mini locks and its display sleeps.
 
 Upstream 0.6.0's rule for a locked Mac applies on top (its docs/locked-mac-plan.md): while the
 Mac mini is locked, a device sees only its lock screen, no windows, apps, thumbnails, clipboard or

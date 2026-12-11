@@ -44,12 +44,13 @@ Rules found in the steps that hold for all work (each where it is written):
 ## sill-plus (this fork)
 
 lovelymammoth/sill-plus is a fork of Saffsanity/sill. Everything else in this file is upstream's. The fork
-adds Sill Viewer (`Sources/SillMacClient`, a Mac as the device; docs/mac-client.md), hidden screens and lock
-on disconnect on the host (`HostCurtain`, `HostConfig.hideScreens`/`lockOnLeave`), kind 40 (`pickDisplay`:
-one of the Desktop's stops by display ID, with `WindowList.displays`), and turns Sill.app's own updater off
+adds Sill Viewer (`Sources/SillMacClient`, a Mac as the device; docs/mac-client.md), kind 40 (`pickDisplay`:
+one of the Desktop's stops by display ID, with `WindowList.displays`; the Virtual Desktop's stop is ID 0 until
+made), Sill.app defaults with upstream's Darken this Mac's screen and Lock this Mac when the last device leaves
+on (the fork's own HostCurtain gave way to them in 0.7.1-plus.1: `HostSettings.carryOverForkPrivacy`), and turns Sill.app's own updater off
 (`AppUpdater.forkBuild`: the updater installs upstream's signed releases, which would replace this build).
 README's "Additions in this fork" says it for users. Its step files: docs/steps/2026-10-14-mac-client.md and
-the `upstream-*` merges (docs/steps/2026-11-16-upstream-0.6.2.md). Versions are `<upstream>-plus.<n>`.
+the `upstream-*` merges (docs/steps/2026-11-16-upstream-0.6.2.md, docs/steps/2026-12-11-upstream-0.7.md). Versions are `<upstream>-plus.<n>`.
 
 ## Layout
 
