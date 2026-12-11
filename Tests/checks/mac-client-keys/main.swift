@@ -26,9 +26,13 @@ let capsLock: UInt64 = 1 << 16, function: UInt64 = 1 << 23, numericPad: UInt64 =
 
 // MARK: The table, against the host's
 
-check(MacKeys.hidUsages.count == KeyStrokes.virtualKeys.count,
-      "the client knows \(MacKeys.hidUsages.count) keys, the host \(KeyStrokes.virtualKeys.count)")
-for (usage, vk) in KeyStrokes.virtualKeys {
+// Since upstream 0.7 (ISOKeys) the host takes two usages on one Mac key: \ (0x31) and an ISO keyboard's
+// Non-US # (0x32), both kVK_ANSI_Backslash, as macOS makes them. A Mac's key sends one usage: \'s.
+let sharedNonUSHash: UInt16 = 0x32
+check(KeyStrokes.virtualKeys[sharedNonUSHash] == KeyStrokes.virtualKeys[0x31], "Non-US # lands on \\'s key")
+check(MacKeys.hidUsages.count == KeyStrokes.virtualKeys.count - 1,
+      "the client knows \(MacKeys.hidUsages.count) keys, the host \(KeyStrokes.virtualKeys.count) (one shared)")
+for (usage, vk) in KeyStrokes.virtualKeys where usage != sharedNonUSHash {
     check(MacKeys.hidUsages[vk] == usage, "virtual key \(vk) should send usage \(usage), sends \(String(describing: MacKeys.hidUsages[vk]))")
 }
 for (vk, usage) in MacKeys.hidUsages {

@@ -36,8 +36,10 @@ struct RNG {
 check(StreamMessageKind.fileChunk.rawValue == 34 && StreamMessageKind(rawValue: 34) == .fileChunk, "kind 34 is fileChunk (#66's number)")
 check(StreamMessageKind.fileTransfer.rawValue == 49 && StreamMessageKind(rawValue: 49) == .fileTransfer, "kind 49 is fileTransfer")
 check(header(34)?.kind == .fileChunk && header(49)?.kind == .fileTransfer, "both headers parse")
-check([35, 36, 37, 38, 39, 40, 41, 42, 48].allSatisfy { StreamMessageKind(rawValue: $0) == nil && header($0)?.kind == .unknown },
-      "35 to 42 stay #66's and 48 the microphone's: not this build's")
+// sill-plus: 40 is this fork's pickDisplay (PR #66's number and shape), so it is left out here.
+check([35, 36, 37, 38, 39, 41, 42, 48].allSatisfy { StreamMessageKind(rawValue: $0) == nil && header($0)?.kind == .unknown },
+      "35 to 42 (but the fork's 40) stay #66's and 48 the microphone's: not this build's")
+check(StreamMessageKind(rawValue: 40) == .pickDisplay, "sill-plus: kind 40 is pickDisplay")
 
 // MARK: - Kind 34: #66's layout, byte for byte
 
