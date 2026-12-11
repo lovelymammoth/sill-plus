@@ -496,7 +496,7 @@ final class StreamSession: ObservableObject {
         clipboardSubscribed = step.subscribed
         switch step.send {
         case .subscribe:
-            send(.clipboard, ClipboardPolicy.subscription)
+            send(.clipboard, ClipboardPolicy.subscription(images: false))   // text alone: the Viewer takes no images yet
             onEvent?("clipboard: subscribed")
         case .stop:
             send(.clipboard, ClipboardPolicy.stopping)
