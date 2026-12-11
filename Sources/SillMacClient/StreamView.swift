@@ -249,6 +249,8 @@ final class StreamNSView: NSView {
             if MacKeys.dropsRepeat(keyCode: event.keyCode, isARepeat: event.isARepeat,
                                    hostRepeats: KeyTyping.macRepeats(keyRepeat: session.hostKeyRepeat),
                                    forwarded: forwarded) { return }
+            // ⌘V: this Mac's clipboard goes first, so the Mac pastes what was copied here (ClipboardSync).
+            if !event.isARepeat, ClipboardSync.isPaste(keyCode: event.keyCode, modifiers: flags) { session.clipboardBeforePaste() }
             switch MacKeys.down(keyCode: event.keyCode, modifiers: flags, characters: event.characters, forwarded: &forwarded) {
             case .key(let e): session.input(e)
             case .text(let t): session.input(.text(t))

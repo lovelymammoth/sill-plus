@@ -77,7 +77,14 @@ final class ClientAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         if ClientPrefs.sendsTrackpadGestures, !SystemShortcuts.trusted { SystemShortcuts.askForAccess() }
     }
 
+    @objc func toggleClipboard(_ sender: Any?) {
+        ClientPrefs.sharesClipboard.toggle()
+    }
+
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(toggleClipboard(_:)) {
+            item.state = ClientPrefs.sharesClipboard ? .on : .off
+        }
         if item.action == #selector(toggleSystemShortcuts(_:)) {
             item.state = ClientPrefs.sendsSystemShortcuts ? .on : .off
         }
@@ -124,6 +131,9 @@ enum ClientMenu {
         let swipes = session.addItem(withTitle: "Send Trackpad Gestures to the Mac", action: #selector(ClientAppDelegate.toggleTrackpadGestures(_:)), keyEquivalent: "")
         swipes.target = delegate
         swipes.toolTip = "Three- and four-finger swipes, pinch and spread go to the Mac while the picture has control (needs Accessibility)"
+        let clip = session.addItem(withTitle: ClipboardSync.menuTitle, action: #selector(ClientAppDelegate.toggleClipboard(_:)), keyEquivalent: "")
+        clip.target = delegate
+        clip.toolTip = ClipboardSync.menuHelp
         sessionItem.submenu = session
         main.addItem(sessionItem)
 

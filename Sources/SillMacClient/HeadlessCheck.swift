@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Network
 import StreamProtocol
@@ -11,6 +12,9 @@ import StreamProtocol
 ///   SILL_CLIENT_IDENTITY_DIR=$T/client SillMacClient --headless --address 127.0.0.1:PORT --code DIGITS \
 ///       [--home] [--seconds 6] [--input]
 ///   SILL_CLIENT_IDENTITY_DIR=$T/client SillMacClient --headless --saved [--seconds 6]   (the saved Mac again: no pairing)
+///   … --clipboard NAME   the clipboard both ways (ClipboardSync) against a synthetic host whose
+///       SILL_TEST_PASTEBOARD is NAME: this client shares a pasteboard of its own, never this Mac's;
+///       a ⌘V's text must land on the host's, and text written to the host's must come back here.
 ///
 /// `--home`: the address is a home door (TLS, a session there counts as on this network); without it,
 /// a remote door (Remote Access, Tailscale). `--input`: a pointer move, a click, a scroll, a key and
@@ -30,6 +34,8 @@ enum HeadlessCheck {
         let seconds = Double(value("--seconds") ?? "6") ?? 6
         let wantsInput = args.contains("--input")
         let home = args.contains("--home")
+        let hostBoardName = value("--clipboard")
+        var clipboardOK = true
 
         let identity: RemoteIdentity
         switch ClientIdentity.loadOrCreate() {
@@ -53,6 +59,37 @@ enum HeadlessCheck {
             let sink = DecodingCounterSink()
             session.queue.sync { session.sink = sink }
             session.onEvent = { print("headless: session: \($0)") }
+            if let hostBoardName {
+                guard candidates.allSatisfy({ $0.host.hasPrefix("127.") || $0.host == "::1" }) else {
+                    print("headless: refused: --clipboard goes only to a host on this Mac (127.0.0.1 or ::1)")
+                    exit(2)
+                }
+                clipboardOK = false
+                let own = NSPasteboard.withUniqueName()
+                let hostBoard = NSPasteboard(name: NSPasteboard.Name(hostBoardName))
+                session.pasteboard = own
+                let tag = String(UInt32.random(in: 0...UInt32.max), radix: 16)
+                let toMac = "viewer to mac \(tag)", toViewer = "mac to viewer \(tag)"
+                DispatchQueue.main.asyncAfter(deadline: .now() + seconds / 4) {
+                    own.clearContents()
+                    own.setString(toMac, forType: .string)
+                    session.clipboardBeforePaste()       // as a ⌘V typed into the picture does
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + seconds / 4 + 1) {
+                    let onHost = hostBoard.string(forType: .string)
+                    print("headless: clipboard: this Mac → the Mac \(onHost == toMac ? "arrived" : "MISSING (host has \(onHost.map { "\($0.utf8.count) bytes" } ?? "nothing"))")")
+                    // A second ⌘V with nothing new copied sends nothing (the change was dealt with).
+                    session.clipboardBeforePaste()
+                    hostBoard.clearContents()
+                    hostBoard.setString(toViewer, forType: .string)   // a copy on the Mac
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        let here = own.string(forType: .string)
+                        print("headless: clipboard: the Mac → this Mac \(here == toViewer ? "arrived" : "MISSING (here: \(here.map { "\($0.utf8.count) bytes" } ?? "nothing"))")")
+                        clipboardOK = onHost == toMac && here == toViewer
+                        own.releaseGlobally()
+                    }
+                }
+            }
             session.setViewport(width: 1280, height: 800, screenFPS: 60)
             let target: StreamSession.Target = home && candidates.count == 1
                 ? .home(.hostPort(host: NWEndpoint.Host(candidates[0].host), port: NWEndpoint.Port(integerLiteral: UInt16(candidates[0].port))))
@@ -82,7 +119,8 @@ enum HeadlessCheck {
                 let decoded = sink.decoded
                 print("headless: result: \(connected ? "connected" : "not connected (\(session.phase))"), \(session.windows.count) windows, active \(session.active), frame \(Int(sink.size.width))×\(Int(sink.size.height)), \(decoded) frames decoded, \(sink.failed) failed, last second \(session.stats.fps) fps, rtt \(session.stats.rttMs.map(String.init) ?? "–") ms, route \(session.route)")
                 session.disconnect()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exit(connected && decoded > 0 ? 0 : 1) }
+                if hostBoardName != nil { print("headless: clipboard: \(clipboardOK ? "both ways" : "FAILED")") }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exit(connected && decoded > 0 && clipboardOK ? 0 : 1) }
             }
         }
 
@@ -91,7 +129,7 @@ enum HeadlessCheck {
             stream(mac)
         } else {
             guard let raw = value("--address"), let code = value("--code") else {
-                print("usage: SillMacClient --headless (--address HOST:PORT --code DIGITS [--home] | --saved) [--seconds N] [--input]")
+                print("usage: SillMacClient --headless (--address HOST:PORT --code DIGITS [--home] | --saved) [--seconds N] [--input] [--clipboard NAME]")
                 exit(2)
             }
             guard case .success(let (endpoint, address)) = ClientTLS.endpoint(typed: raw) else { print("headless: not an address: \(raw)"); exit(2) }

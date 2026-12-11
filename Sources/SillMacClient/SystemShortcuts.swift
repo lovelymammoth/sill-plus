@@ -32,6 +32,13 @@ enum ClientPrefs {
         set { d.set(newValue, forKey: "sendsTrackpadGestures"); NotificationCenter.default.post(name: changed, object: nil) }
     }
 
+    /// Share the clipboard with the Mac (kind 32, ClipboardSync): its copies come here, and this Mac's
+    /// go there at a ⌘V in the picture. On by default, as the iPhone and iPad app's Share Clipboard.
+    static var sharesClipboard: Bool {
+        get { d.object(forKey: "sharesClipboard") as? Bool ?? true }
+        set { d.set(newValue, forKey: "sharesClipboard"); NotificationCenter.default.post(name: changed, object: nil) }
+    }
+
     /// The rate this client asks for on a screen that can show `screenFPS`.
     static func rate(screenFPS: Int) -> Int {
         let screen = max(1, screenFPS)
