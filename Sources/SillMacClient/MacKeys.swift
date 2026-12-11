@@ -38,7 +38,8 @@ enum MacKeys {
         24: 0x2E,   // =
         33: 0x2F,   // [
         30: 0x30,   // ]
-        42: 0x31,   // \
+        42: 0x31,   // \ (the host also takes an ISO keyboard's Non-US #, 0x32, on this key)
+        10: 0x64,   // an ISO keyboard's key left of 1 (§ on a British one): Non-US \, kVK_ISO_Section on the host
         41: 0x33,   // ;
         39: 0x34,   // '
         50: 0x35,   // `

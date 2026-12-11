@@ -85,6 +85,8 @@ final class StreamSession: ObservableObject {
     /// The Mac's displays as the bar shows them (DisplayPicker): a button each on this fork's Sill (kind 40),
     /// upstream's "Desktop 2" stepper (kind 47) on upstream's 0.6.2, else the plain Desktop button.
     @Published private(set) var displayPicker: DisplayPicker = .plain
+    /// The Virtual Desktop's stop among the Desktop's stops, counting from 1 (upstream 0.7's `desktopVirtual`), if any.
+    @Published private(set) var desktopVirtual: Int?
     /// fn-Esc: this Mac's keyboard, pointer and scrolling stay here until the picture is clicked or
     /// fn-Esc comes again (StreamNSView). Nothing goes to the Mac meanwhile.
     @Published var released = false
@@ -368,6 +370,7 @@ final class StreamSession: ObservableObject {
                 self.windows = list.windows
                 self.active = list.active
                 self.displayPicker = DisplayPicker.read(list)
+                self.desktopVirtual = DisplayPicker.virtualStop(list)
                 self.hostTakesPickAsDesktop = list.desktopDisplays != nil && list.displays != nil
                 let live = Set(list.windows.map(\.id))
                 self.thumbnails = self.thumbnails.filter { live.contains($0.key) }
@@ -493,7 +496,7 @@ final class StreamSession: ObservableObject {
         clipboardSubscribed = step.subscribed
         switch step.send {
         case .subscribe:
-            send(.clipboard, ClipboardPolicy.subscription)
+            send(.clipboard, ClipboardPolicy.subscription(images: false))   // text alone: the Viewer takes no images yet
             onEvent?("clipboard: subscribed")
         case .stop:
             send(.clipboard, ClipboardPolicy.stopping)

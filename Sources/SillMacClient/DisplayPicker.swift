@@ -12,6 +12,9 @@ import StreamProtocol
 ///   Desktop button, "Desktop 2", that steps to the next stop with kind 47 while the Desktop streams, as the
 ///   iPhone and iPad do.
 /// - Anything else (one display, a locked Mac, an older host): the plain Desktop button.
+/// - From upstream 0.7 (and this fork's 0.7.1-plus.1) the last stop can be the Virtual Desktop (`desktopVirtual`, its
+///   number among the stops): listed before its display exists, with ID 0 and no size until a pick or a step makes it.
+///   Its button says "Virtual Desktop" (the stepper "Virtual") with a dashed screen, as the iPhone and iPad show it.
 enum DisplayPicker: Equatable {
     /// One button per display; `shown` is the one the Desktop shows (or comes back to), when known.
     case buttons([DisplayInfo], shown: UInt32?)
@@ -40,14 +43,38 @@ enum DisplayPicker: Equatable {
         return .plain
     }
 
-    /// "Display 1 · LG HDR 4K": the number keeps two monitors of one model apart.
-    static func title(_ d: DisplayInfo, index: Int) -> String {
+    /// The Virtual Desktop's stop, counting from 1, when the list has one in range (`WindowList.desktopVirtual`).
+    static func virtualStop(_ list: WindowList) -> Int? {
+        guard let v = list.desktopVirtual, let n = list.desktopDisplays, v >= 1, v <= n else { return nil }
+        return v
+    }
+
+    /// The SF Symbol for a stop's button: a dashed screen for the Virtual Desktop.
+    static func symbol(index: Int, virtual: Int?, on: Bool) -> String {
+        if virtual == index + 1 { return DesktopDisplays.virtualSymbol }
+        return on ? "display" : "display.2"
+    }
+
+    /// A button's help: the stop's size, none for the Virtual Desktop before it is made (0×0).
+    static func help(_ d: DisplayInfo, index: Int, virtual: Int?) -> String {
+        if virtual == index + 1 {
+            return d.width > 0 ? "Stream Sill's Virtual Desktop (\(Int(d.width))×\(Int(d.height)))"
+                               : "Stream Sill's Virtual Desktop (made when picked)"
+        }
+        return "Stream \(d.name) (\(Int(d.width))×\(Int(d.height)))"
+    }
+
+    /// "Display 1 · LG HDR 4K": the number keeps two monitors of one model apart. The Virtual Desktop's: "Virtual Desktop".
+    static func title(_ d: DisplayInfo, index: Int, virtual: Int? = nil) -> String {
+        if virtual == index + 1 { return DesktopDisplays.virtualDesktopName }
         let n = "Display \(index + 1)"
         return d.name.isEmpty || d.name.hasPrefix("Display ") || d.name.hasPrefix("display ") ? n : "\(n) · \(d.name)"
     }
 
     /// The stepper's label: "Desktop 2", as upstream's devices word it.
-    static func stepperTitle(shown: Int) -> String { "Desktop \(shown)" }
+    static func stepperTitle(shown: Int, virtual: Int? = nil) -> String {
+        shown == virtual ? DesktopDisplays.virtualLabel : "Desktop \(shown)"
+    }
 
     /// The stepper's help: "Desktop 2 of 3 (DELL U2723QE). Click again for the next display."
     static func stepperHelp(count: Int, shown: Int, names: [String], streaming: Bool) -> String {
