@@ -214,16 +214,18 @@ struct SessionView: View {
                 ForEach(Array(displays.enumerated()), id: \.element.id) { i, d in
                     let on = session.active == .desktop && shown == d.id
                     Button { session.pickDisplay(d.id) } label: {
-                        Label(DisplayPicker.title(d, index: i), systemImage: on ? "display" : "display.2")
+                        Label(DisplayPicker.title(d, index: i, virtual: session.desktopVirtual),
+                              systemImage: DisplayPicker.symbol(index: i, virtual: session.desktopVirtual, on: on))
                     }
                     .buttonStyle(.bordered).tint(on ? .accentColor : nil)
-                    .help("Stream \(d.name) (\(Int(d.width))×\(Int(d.height)))")
+                    .help(DisplayPicker.help(d, index: i, virtual: session.desktopVirtual))
                 }
             case .stepper(let count, let shown, let names):
                 // Upstream's Sill 0.6.2: one Desktop button that steps through the displays (kind 47).
                 let on = session.active == .desktop
                 Button { session.stepDisplay() } label: {
-                    Label(DisplayPicker.stepperTitle(shown: shown), systemImage: on ? "display" : "menubar.dock.rectangle")
+                    Label(DisplayPicker.stepperTitle(shown: shown, virtual: session.desktopVirtual),
+                          systemImage: shown == session.desktopVirtual ? DesktopDisplays.virtualSymbol : (on ? "display" : "menubar.dock.rectangle"))
                 }
                 .buttonStyle(.bordered).tint(on ? .accentColor : nil)
                 .help(DisplayPicker.stepperHelp(count: count, shown: shown, names: names, streaming: on))
