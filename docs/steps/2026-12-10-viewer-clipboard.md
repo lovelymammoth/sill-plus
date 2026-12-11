@@ -21,3 +21,4 @@ docs/steps/2026-10-14-clipboard.md): nothing changes on the host.
   a copy there comes to the client's own (`NSPasteboard.withUniqueName`), never this Mac's clipboard.
 - Live, owed: whether macOS 27 counts the Viewer's read at a ⌘V that its key monitor or event tap
   takes as a person's paste (no alert) or asks once (Paste from Other Apps).
+- Released as v0.6.2-plus.2 (2026-12-11; both apps 0.6.2-plus.2, signed ad hoc).
